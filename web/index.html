@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MarketBatch · Run console</title>
+<style>
+:root{--ink:#191f36;--muted:#626b83;--line:#dfe3ed;--accent:#5946d3;--good:#06735d;--bad:#ac391d;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f6f7fb;font:14px/1.48 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main,.nav{width:min(1152px,94%);margin:auto}
+header{background:#171c33;color:white}
+.nav,.row,.actions,.legend,.brand,.switch,.runstatus{display:flex;align-items:center;gap:13px}
+.nav,.row{justify-content:space-between}
+.nav{height:62px}
+.brand{font-size:20px;letter-spacing:-.6px;font-weight:700;gap:10px}
+.brand svg{width:33px;height:33px}
+a{color:var(--accent);font-weight:600;text-underline-offset:4px}
+.nav a{color:white;font-weight:500;text-decoration:none;font-size:13px}
+.nav a:hover{text-decoration:underline}
+.env{font-family:var(--mono);font-size:12px;color:#c1c7dc;margin-left:auto;border-right:1px solid #454862;padding-right:17px}
+main{padding:26px 0 36px}
+h1,h2,p{margin:0}
+h1{font-size:29px;letter-spacing:-.95px;font-weight:670}
+h2{font-size:17px;letter-spacing:-.35px;font-weight:650}
+p,.muted,small{color:var(--muted)}
+small,.muted{font-size:12px}
+.card{background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 4px #1c244007;min-width:0}
+.controls{margin:20px 0 16px;display:flex;align-items:center;gap:32px;padding:20px 22px}
+button,input,select{color:inherit;font:inherit}
+button,select,label{cursor:pointer}
+button:disabled,select:disabled{opacity:.6;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,.switch:focus-within{outline:3px solid #a79cfc;outline-offset:3px}
+select{max-width:100%;background:white;border:1px solid #d7dce9;border-radius:8px;font-size:13px;padding:8px;min-height:36px}
+#history{max-width:250px}
+#history:disabled{display:none}
+.caption{font-size:13px;font-weight:630}
+.options{display:flex;border-radius:9px;background:#eef0f6;padding:3px;gap:2px}
+.options button{font-weight:600;min-width:45px;background:none;border:0;color:var(--muted);padding:6px 10px;border-radius:7px}
+.options button[aria-pressed="true"]{background:white;color:var(--accent);box-shadow:0 1px 4px #2b285c22}
+.switch{border-left:1px solid var(--line);padding-left:31px;position:relative}
+.switch input{position:absolute;width:1px;height:1px;opacity:0}
+.toggle{height:23px;width:41px;flex-shrink:0;border-radius:15px;background:#c7cbdc;padding:3px}
+.toggle:after{content:"";height:17px;width:17px;background:white;display:block;border-radius:100%;transition:transform .15s}
+.switch input:checked+.toggle{background:var(--accent)}
+.switch input:checked+.toggle:after{transform:translateX(18px)}
+.switch input:disabled+.toggle{opacity:.55}
+.switch small{display:block;margin-top:1px}
+#run{background:var(--accent);border:0;border-radius:9px;padding:12px 23px;margin-left:auto;color:white;white-space:nowrap;font-weight:620;display:flex;align-items:center;justify-content:center;gap:10px}
+#run:hover:enabled{background:#4634b6}
+#notice{background:#fff0e8;color:var(--bad);border-radius:10px;padding:13px 18px;margin-bottom:16px}
+.summary{display:grid;grid-template-columns:1.6fr repeat(3,1fr) 1.2fr;padding:19px 0}
+.stat{padding:0 21px;border-left:1px solid var(--line);min-width:0}
+.stat:first-child{border:0}
+.stat .muted{font-size:13px}
+.value{font-size:25px;font-weight:640;letter-spacing:-.7px;display:block;margin:4px 0 1px;line-height:1.25}
+#progress{display:flex;gap:3px;margin-top:10px}
+#progress i{height:7px;background:#e7e9f2;border-radius:2px;flex:1}
+#progress i.on{background:var(--accent)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;border-radius:6px;background:#eef0f6;color:#5b647c;font-size:12px;padding:3px 8px;white-space:nowrap}
+.pill:before{content:"";width:6px;height:6px;border-radius:100%;background:currentColor}
+.completed{color:var(--good);background:#e1f7ef}
+.failed{color:var(--bad);background:#fff0e8}
+.running{color:var(--accent);background:#f0edff}
+.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:16px;margin:16px 0}
+.chart,.feed,.tablehead{padding:18px 21px}
+.legend{margin:12px 0 6px;flex-wrap:wrap;gap:15px;color:var(--muted);font-size:12px}
+.legend span{display:flex;gap:5px;align-items:center}
+.legend i{width:14px;height:3px;background:var(--ink);border-radius:2px}
+#graph{width:100%;height:212px;display:block;overflow:visible}
+#graph text{fill:var(--muted);font:11px var(--mono)}
+#events{height:252px;overflow:auto;margin-top:10px;scrollbar-width:thin}
+.log{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;font-size:13px;border-top:1px solid #eaeef4;padding:10px 0;overflow-wrap:anywhere}
+.log time{font:12px var(--mono);color:var(--muted)}
+.legend.preview span:not(:first-child){display:none}
+#toggleLog{border:0;background:none;color:var(--accent);padding:2px 0;font-size:12px;font-weight:600}
+.log.warn{color:#a24c11}
+.log.ok{color:var(--good)}
+.step{display:flex;align-items:start;gap:13px;border-top:1px solid #eaeef4;padding:13px 0;font-size:13px}
+.step b{border-radius:7px;background:#f0edff;padding:5px 8px;color:var(--accent);font:13px var(--mono)}
+.step strong{display:block;margin-bottom:3px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font:13px var(--mono)}
+th,td{padding:11px 21px;border-top:1px solid #e9ecf3}
+th{background:#f8f9fc;font:600 12px system-ui;color:#606980}
+th:first-child,td:first-child{text-align:left}
+td button{padding:0;background:none;border:none;color:var(--accent);font-weight:650;font-size:13px}
+td button:hover{text-decoration:underline}
+tr.selected{background:#f6f5ff}
+.tablehead a{font-size:13px;white-space:nowrap}
+footer{margin-top:16px;font-size:12px;color:var(--muted)}
+@media(max-width:975px){
+.controls{gap:16px;flex-wrap:wrap}.switch{padding-left:16px}.stat{padding:0 13px}.grid{grid-template-columns:1.45fr 1fr}.controls .actions{flex-direction:column;gap:2px;align-items:start}.options button{min-width:40px}.summary{grid-template-columns:1.5fr repeat(3,1fr) 1.2fr}.value{font-size:22px}}
+@media(max-width:780px){
+.controls{display:grid;grid-template-columns:1fr auto;padding:16px}.controls .actions{flex-direction:row;align-items:center;gap:12px}.switch{border:none;padding:0;grid-row:2;grid-column:1/-1}#run{padding:12px 17px}
+.grid{grid-template-columns:1fr}.summary{grid-template-columns:repeat(2,1fr);padding:16px;gap:16px}.stat{padding:0;border:none}.stat:first-child{grid-column:1/-1}
+#events{height:auto;max-height:264px}.chart,.feed,.tablehead{padding:16px}.intro{align-items:start;flex-direction:column;gap:12px}#history{max-width:100%}.env{display:none}.tablehead{flex-wrap:wrap}main{padding-top:18px}}
+@media(max-width:430px){
+.controls .actions{flex-direction:column;align-items:start;gap:5px}.options button{min-width:34px}.legend{gap:10px}#graph{height:190px}h1{font-size:25px}.chart h2{font-size:16px}}
+</style>
+</head>
+<body>
+<header><div class="nav">
+<div class="brand">
+<svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#7869f7"/><path d="M7 24V13l7 6 8-9 7 4" stroke="#fff" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 27l8-9 6 3" fill="none" stroke-width="3" stroke-linecap="round" stroke="#a7f1df"/></svg>
+MarketBatch</div>
+<div class="env">LOCAL / SYNTHETIC DATA</div><a href="/docs" target="_blank" rel="noopener">API docs ↗</a>
+</div></header>
+<main>
+<div class="row intro">
+<div><h1>Batch console</h1><p>Compute 5-day and 20-day moving averages for 24 synthetic symbols over 252 trading days.</p></div>
+<select aria-label="Recent runs" id="history" disabled></select>
+</div>
+<div class="card controls">
+<div class="actions">
+<span class="caption" id="workerLabel">Workers</span>
+<div class="options" role="group" aria-labelledby="workerLabel">
+<button aria-pressed="false">1</button><button aria-pressed="true">2</button><button aria-pressed="false">4</button>
+</div></div>
+<label class="switch">
+<input id="fault" type="checkbox" checked>
+<span class="toggle"></span>
+<span><span class="caption">Simulate a worker crash</span><small>Stop one process after its first write, before acknowledgment.</small></span>
+</label>
+<button id="run" disabled><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M2 1L13 7 2 13z" fill="currentColor"/></svg><span>Run batch</span></button>
+</div>
+<div id="notice" role="alert" hidden></div>
+<div class="card summary">
+<div class="stat"><div class="row"><span class="muted">Symbols</span><span id="state" class="pill" role="status">Ready</span></div>
+<span class="value" id="done">0 / 24</span><div id="progress" aria-hidden="true"></div></div>
+<div class="stat"><span class="muted">Output rows</span><span class="value" id="rows">0</span><small>6,048 expected</small></div>
+<div class="stat"><span class="muted">Retries</span><span class="value" id="retries">0</span><small>Reclaimed tasks</small></div>
+<div class="stat"><span class="muted">Elapsed time</span><span class="value" id="elapsed">—</span><small id="processes">2 workers</small></div>
+<div class="stat"><span class="muted">Verification</span><span class="value" id="verified">Pending</span><small>Vs. serial baseline</small></div>
+</div>
+<div class="grid">
+<div class="card chart" id="chart">
+<div class="row"><h2 id="chartTitle">Input preview</h2><select id="symbol" aria-label="Chart symbol" disabled><option>SYN01</option></select></div>
+<div class="legend preview" id="legend"><span><i style="background:#5946d3"></i>Close</span><span><i style="background:#078878"></i>5-day SMA</span><span><i style="background:#d58725"></i>20-day SMA</span></div>
+<svg id="graph" role="img" aria-label="Synthetic daily closing price over time"></svg>
+</div>
+<div class="card feed">
+<div class="row"><h2 id="feedTitle">How it works</h2><button id="toggleLog" hidden>All events</button></div>
+<div id="events">
+<div class="step"><b>01</b><div><strong>Split the batch</strong><p>Each symbol becomes a task that one worker can claim at a time.</p></div></div>
+<div class="step"><b>02</b><div><strong>Recover unfinished work</strong><p>A lost worker leaves a lease to expire. A retry can safely repeat a write.</p></div></div>
+<div class="step"><b>03</b><div><strong>Check the output</strong><p>Compare the results with a serial run and inspect the daily values.</p></div></div>
+</div>
+</div>
+</div>
+<div class="card">
+<div class="row tablehead"><div><h2>Latest values</h2><p class="muted" id="tableHint">Run a batch to see the latest trading day for each symbol.</p></div>
+<a id="download" hidden>Export all rows ↓ CSV</a></div>
+<div class="tablewrap">
+<table><thead><tr><th>Symbol</th><th>Trading day</th><th>Close</th><th>5-day SMA</th><th>20-day SMA</th></tr></thead><tbody id="data"></tbody></table>
+</div>
+</div>
+<footer>Prices are synthetic. The demo adds 250 ms per task to make worker activity visible. Use the CLI benchmark to measure performance without this delay.</footer>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let includeAll = false;
+const choices = [...document.querySelectorAll(".options button")];
+const money = x => x == null ? "—" : x.toFixed(2);
+const jobs = "/api/jobs";
+let workers = 2, current = null, busy = false, poll, series = [], chartURL = "";
+
+function choose(count) {
+  workers = count;
+  for (const button of choices) button.setAttribute("aria-pressed", Number(button.textContent) === count);
+  if (!current) $("processes").textContent = count === 1 ? "1 worker" : count + " workers";
+}
+choices.forEach(button => button.onclick = () => choose(Number(button.textContent)));
+
+function lock(value) {
+  busy = value;
+  for (const control of [...choices, $("run"), $("fault")]) control.disabled = value;
+  $("history").disabled = value || !$("history").options.length;
+  $("run").lastElementChild.textContent = value ? "Running…" : "Run batch";
+}
+function notice(text = "") {
+  $("notice").hidden = !text;
+  $("notice").textContent = text;
+}
+async function request(url, options) {
+  const response = await fetch(url, {cache: "no-store", ...options});
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(typeof body.detail === "string" ? body.detail : "Request failed (" + response.status + ")");
+  }
+  return response.json();
+}
+
+// Render only values returned by the API. Missing warm-up windows remain gaps.
+function draw() {
+  const svg = $("graph");
+  const w = svg.clientWidth, h = svg.clientHeight;
+  if (!series.length || !w) { svg.replaceChildren(); return; }
+  const x = i => 46 + i * (w - 54) / (series.length - 1);
+  const closes = series.map(row => row.close);
+  const lo = Math.min(...closes), hi = Math.max(...closes);
+  const margin = Math.max(.1, (hi - lo) / 10);
+  const span = hi - lo + margin * 2;
+  const y = v => 8 + (hi + margin - v) / span * (h - 36);
+  const add = (type, attrs, text) => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", type);
+    for (const [key, val] of Object.entries(attrs)) el.setAttribute(key, val);
+    if (text) el.textContent = text;
+    svg.append(el);
+    return el;
+  };
+  svg.replaceChildren();
+  for (let i = 0; i < 5; i++) {
+    const v = hi + margin - i * span / 4, top = y(v);
+    add("line", {x1:46, x2:w-8, y1:top, y2:top, stroke:"#e6e9f2", "stroke-dasharray":"4 3"});
+    add("text", {x:38, y:top+4, "text-anchor":"end"}, v.toFixed(1));
+  }
+  const labels = w < 430 ? 3 : 6;
+  for (let i = 0; i < labels; i++) {
+    const index = Math.round(i * (series.length - 1) / (labels - 1));
+    const day = String(series[index].date);
+    add("text", {x:x(index), y:h-5, "text-anchor":i===0?"start":i===labels-1?"end":"middle"}, day.slice(5) || day);
+  }
+  for (const [key, color] of [["close","#5946d3"], ["sma5","#078878"], ["sma20","#d58725"]]) {
+    const points = [];
+    series.forEach((r, i) => {
+      if (r[key] != null) points.push(x(i).toFixed(2) + "," + y(r[key]).toFixed(2));
+    });
+    if (points.length) add("polyline", {points:points.join(" "), fill:"none",stroke:color, "stroke-width":key==="close"?1.7:2,"stroke-linejoin":"round"});
+  }
+}
+new ResizeObserver(draw).observe($("graph"));
+
+async function selectSymbol() {
+  const symbol = $("symbol").value;
+  const output = current && current.results.length;
+  const url = output ? jobs + "/" + current.id + "/series/" + encodeURIComponent(symbol) : "/api/sample";
+  if (url === chartURL) return;
+  chartURL = url;
+  series = []; draw();
+  $("legend").classList.toggle("preview", !output);
+  $("chartTitle").textContent = output ? "Price & moving averages" : "Input preview";
+  $("graph").setAttribute("aria-label", symbol + (output ? " daily close and moving averages" : " daily close"));
+  for (const tr of $("data").rows) tr.classList.toggle("selected", tr.cells[0].textContent === symbol);
+  try {
+    const data = await request(url);
+    if (chartURL === url) {
+      series = data;
+      draw();
+    }
+  } catch (err) {
+    if (chartURL === url) {chartURL = ""; notice("Chart unavailable. " + err.message);}
+  }
+}
+$("symbol").onchange = selectSymbol;
+function showResults(job) {
+  const results = job.results;
+  const symbol = $("symbol"), old = symbol.value;
+  symbol.replaceChildren(...(results.length ? results.map(r => new Option(r.symbol)) : [new Option("SYN01")]));
+  if (results.some(r => r.symbol === old)) symbol.value = old;
+  symbol.disabled = !results.length;
+  $("data").replaceChildren();
+  for (const r of results) {
+    const tr = $("data").insertRow();
+    const button = document.createElement("button");
+    button.textContent = r.symbol;
+    button.onclick = () => {
+      symbol.value = r.symbol;
+      selectSymbol();
+      $("chart").scrollIntoView({block:"center"});
+    };
+    tr.insertCell().append(button);
+    for (const value of [r.date, money(r.close), money(r.sma5), money(r.sma20)]) tr.insertCell().textContent = value;
+    tr.classList.toggle("selected", r.symbol === symbol.value);
+  }
+  $("tableHint").textContent = results.length ? "Choose a symbol to inspect its full series. Prices rounded to two decimals." : "Waiting for the first committed result.";
+  $("download").hidden = job.status !== "completed";
+  $("download").href = jobs + "/" + job.id + "/results.csv";
+  selectSymbol();
+}
+function show(job) {
+  current = job;
+  const state = $("state");
+  state.className = "pill " + job.status;
+  state.textContent = job.status[0].toUpperCase() + job.status.slice(1);
+  $("done").textContent = job.completed + " / " + job.total;
+  $("progress").replaceChildren(...Array.from({length:job.total}, (_, i) => {
+    const bar = document.createElement("i");
+    if (i < job.completed) bar.className = "on";
+    return bar;
+  }));
+  $("rows").textContent = job.rows.toLocaleString("en-US");
+  $("retries").textContent = job.retries;
+  $("elapsed").textContent = (job.elapsed_ms / 1000).toFixed(2) + " s";
+  $("processes").textContent = job.workers + (job.workers === 1 ? " worker" : " workers");
+  const check = $("verified");
+  check.textContent = job.verified == null ? "Pending" : job.verified ? "Matched" : "Failed";
+  check.style.color = job.verified == null ? "" : job.verified ? "var(--good)" : "var(--bad)";
+  showEvents();
+  showResults(job);
+}
+$("toggleLog").onclick = () => {
+  includeAll = !includeAll;
+  $("events").scrollTop = 0;
+  showEvents();
+};
+function showEvents() {
+  const job = current;
+  $("feedTitle").textContent = "Run events · UTC";
+  $("toggleLog").hidden = false;
+  $("toggleLog").textContent = includeAll ? "Highlights" : "All (" + job.events.length + ")";
+  const events = job.events.filter(e => includeAll || !/verified SYN\d+ on attempt 1$/.test(e.message));
+  if (!includeAll && job.status === "running") {
+    const last = job.events.at(-1);
+    if (last && !events.includes(last)) events.push(last);
+  }
+  const list = $("events");
+  list.replaceChildren(...events.reverse().map(event => {
+    const item = document.createElement("div"), time = document.createElement("time"), msg = document.createElement("span");
+    item.className = "log";
+    if (/crash|retry|reclaim|fail|expired/i.test(event.message)) item.classList.add("warn");
+    else if (/verified|match|completed/i.test(event.message)) item.classList.add("ok");
+    time.textContent = event.time;
+    msg.textContent = event.message;
+    item.append(time, msg);
+    return item;
+  }));
+}
+function historyOptions(list, selected) {
+  $("history").replaceChildren(...list.map(j => new Option("Run " + String(j.id).slice(0,8) + " · " + j.workers + "w · " + (j.fail_once ? "crash" : "normal"), j.id)));
+  if (selected) $("history").value = selected;
+}
+async function watch(id) {
+  clearTimeout(poll);
+  lock(true);
+  try {
+    const job = await request(jobs + "/" + id);
+    show(job);
+    if (job.status === "running") {
+      poll = setTimeout(() => watch(id), 400);
+    } else {
+      historyOptions(await request(jobs), id);
+      lock(false);
+    }
+  } catch (err) {
+    lock(false);
+    notice(err.message + " Refresh to reconnect to the current run.");
+  }
+}
+$("history").onchange = () => watch($("history").value);
+$("run").onclick = async () => {
+  if (busy) return;
+  lock(true); notice();
+  try {
+    const run = await request(jobs, {method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({workers, fail_once:$("fault").checked})});
+    $("events").scrollTop = 0;
+    includeAll = false;
+    await watch(run.id);
+  } catch (err) {
+    notice(err.message + " Refresh the page to check for an active run.");
+    lock(false);
+  }
+};
+async function init() {
+  try {
+    const list = await request(jobs);
+    historyOptions(list);
+    if (list.length) { choose(list[0].workers); $("fault").checked = list[0].fail_once; await watch(list[0].id); }
+    else { lock(false); await selectSymbol(); }
+  } catch (err) {
+    notice("Unable to reach the local API. " + err.message + " Start the server and reload.");
+    lock(false);
+  }
+}
+init();
+</script>
+</body>
+</html>
